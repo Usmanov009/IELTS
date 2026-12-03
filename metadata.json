@@ -1,0 +1,6 @@
+{
+  "name": "IELTS AI Simulator",
+  "description": "Персональный IELTS-тренер и симулятор официального экзамена на базе Cambridge IELTS 11–19 с AI-проверкой Writing и Speaking.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

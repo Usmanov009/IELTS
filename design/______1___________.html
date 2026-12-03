@@ -1,0 +1,270 @@
+<!DOCTYPE html><html lang="ru"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Онбординг — IELTS AI Simulator</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="dc81fdb401c05d50===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4F46E5',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E2DFFF',
+        'on-primary-container': '#0F0069',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#EF4444',
+        'on-error': '#1C1C1C',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#7F1D1D',
+        'reading-highlight': '#FEF08A',
+        'on-reading-highlight': '#111827',
+        'light-background': '#F6F7F9',
+        'light-on-background': '#111827',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#111827',
+        'light-surface-container': '#F6F7F9',
+        'light-surface-container-low': '#FFFFFF',
+        'light-on-surface-variant': '#6B7280',
+        'light-outline': '#E5E7EB',
+        'light-outline-variant': '#D1D5DB',
+        'dark-background': '#14171D',
+        'dark-on-background': '#F3F4F6',
+        'dark-surface': '#1C2029',
+        'dark-on-surface': '#F3F4F6',
+        'dark-surface-container': '#14171D',
+        'dark-surface-container-low': '#1C2029',
+        'dark-on-surface-variant': '#9CA3AF',
+        'dark-outline': '#2A303C',
+        'dark-outline-variant': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'exam': ['"Source Serif 4"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'exam-passage': ['16px', { lineHeight: '27px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', fontWeight: '500' }],
+        'mono-lg': ['22px', { lineHeight: '28px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Serif+4:wght@400;600&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col items-center justify-center p-lg">
+    <div class="w-full max-w-[640px] flex justify-end mb-md">
+      <button id="theme-toggle" type="button" aria-label="Переключить тему" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-10 h-10 rounded-md bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline transition-colors duration-state-change ease-state-change hover:bg-light-background dark:hover:bg-dark-background">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+      </button>
+    </div>
+
+    <main class="w-full max-w-[640px] bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline rounded-lg p-xl flex flex-col gap-lg">
+      <!-- 1. Логотип и заголовок -->
+      <header class="flex flex-col items-center text-center gap-sm">
+        <div class="w-12 h-12 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">school</span>
+        </div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+          Ваш персональный IELTS-тренер
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-prose text-pretty">
+          Подготовка до Band 6.5+ на базе официальных сборников Cambridge IELTS 11–19.
+        </p>
+      </header>
+
+      <!-- 2. Быстрый вход -->
+      <section aria-label="Быстрый вход" class="flex flex-col gap-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          Быстрый вход (выполняется 1 раз, сессия сохраняется)
+        </span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+          <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-sm px-md py-sm min-h-[44px] rounded-md bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-label text-label-lg transition-colors duration-state-change ease-state-change hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">send</span>
+            <span data-design-text-token="label-lg">Войти через Telegram</span>
+          </button>
+          <button type="button" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-sm px-md py-sm min-h-[44px] rounded-md bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline font-label text-label-lg transition-colors duration-state-change ease-state-change hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_circle</span>
+            <span data-design-text-token="label-lg">Войти через Google</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Выбор срока подготовки -->
+      <section aria-label="Выбор срока подготовки" class="flex flex-col gap-sm">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+          Срок подготовки
+        </span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-md items-stretch">
+          <button type="button" data-plan="30" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="plan-card text-left h-full bg-light-surface dark:bg-dark-surface border-2 border-primary rounded-lg p-md flex flex-col gap-xs transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">30 дней (Интенсив)</span>
+              <span class="material-symbols-outlined text-[20px] text-primary plan-check" aria-hidden="true">check_circle</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              2–3 часа в день, фокус на слабых местах.
+            </p>
+          </button>
+
+          <button type="button" data-plan="60" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="plan-card text-left h-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline rounded-lg p-md flex flex-col gap-xs transition-colors duration-state-change ease-state-change hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">60 дней (Системно)</span>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant plan-check hidden" aria-hidden="true">check_circle</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              1–1.5 часа в день, полная проработка всех книг.
+            </p>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. Выбор целевого балла -->
+      <section aria-label="Целевой балл" class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+            Целевой балл IELTS
+          </span>
+          <span data-design-text-token="mono-sm" id="selected-band-label" class="font-mono text-mono-sm text-primary tabular-nums">
+            Band 6.5
+          </span>
+        </div>
+        <div class="grid grid-cols-4 gap-sm">
+          <button type="button" data-band="6.0" class="band-pill min-h-[44px] rounded-md border border-light-outline dark:border-dark-outline bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-mono text-mono-md tabular-nums transition-colors duration-state-change ease-state-change hover:border-primary">
+            <span data-design-text-token="mono-md">6.0</span>
+          </button>
+          <button type="button" data-band="6.5" class="band-pill min-h-[44px] rounded-md border border-primary bg-primary text-on-primary font-mono text-mono-md tabular-nums transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="mono-md">6.5</span>
+          </button>
+          <button type="button" data-band="7.0" class="band-pill min-h-[44px] rounded-md border border-light-outline dark:border-dark-outline bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-mono text-mono-md tabular-nums transition-colors duration-state-change ease-state-change hover:border-primary">
+            <span data-design-text-token="mono-md">7.0</span>
+          </button>
+          <button type="button" data-band="7.5+" class="band-pill min-h-[44px] rounded-md border border-light-outline dark:border-dark-outline bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-mono text-mono-md tabular-nums transition-colors duration-state-change ease-state-change hover:border-primary">
+            <span data-design-text-token="mono-md">7.5+</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. Информационный блок -->
+      <aside class="rounded-md bg-primary-container text-on-primary-container p-md flex items-start gap-md">
+        <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">info</span>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-pretty">
+          Сначала вы пройдете реальный диагностический Mock Exam (как на официальном IELTS). На основе ваших баллов система составит точный план по книгам Cambridge IELTS.
+        </p>
+      </aside>
+
+      <!-- 6. Главная кнопка -->
+      <button type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-sm px-lg py-sm min-h-[48px] rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+        <span data-design-text-token="label-lg">Перейти к стартовому Mock Exam</span>
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+      </button>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const planCards = document.querySelectorAll('.plan-card');
+      planCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          planCards.forEach((c) => {
+            c.classList.remove('border-2', 'border-primary');
+            c.classList.add('border', 'border-light-outline', 'dark:border-dark-outline');
+            const icon = c.querySelector('.plan-check');
+            if (icon) icon.classList.add('hidden');
+          });
+          card.classList.remove('border', 'border-light-outline', 'dark:border-dark-outline');
+          card.classList.add('border-2', 'border-primary');
+          const icon = card.querySelector('.plan-check');
+          if (icon) {
+            icon.classList.remove('hidden');
+            icon.classList.add('text-primary');
+          }
+        });
+      });
+
+      const bandPills = document.querySelectorAll('.band-pill');
+      const bandLabel = document.getElementById('selected-band-label');
+      bandPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          bandPills.forEach((p) => {
+            p.classList.remove('border-primary', 'bg-primary', 'text-on-primary');
+            p.classList.add('border-light-outline', 'dark:border-dark-outline', 'bg-light-background', 'dark:bg-dark-background', 'text-light-on-surface', 'dark:text-dark-on-surface');
+          });
+          pill.classList.remove('border-light-outline', 'dark:border-dark-outline', 'bg-light-background', 'dark:bg-dark-background', 'text-light-on-surface', 'dark:text-dark-on-surface');
+          pill.classList.add('border-primary', 'bg-primary', 'text-on-primary');
+          if (bandLabel) bandLabel.textContent = 'Band ' + pill.dataset.band;
+        });
+      });
+
+      const themeBtn = document.getElementById('theme-toggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          document.documentElement.classList.toggle('dark');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
