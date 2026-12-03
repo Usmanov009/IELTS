@@ -7,10 +7,18 @@ export type SectionKey = 'listening' | 'reading' | 'writing' | 'speaking';
 export type ActiveView =
   | { type: 'onboarding' }
   | { type: 'tab'; tab: NavTab }
-  | { type: 'exam'; section: SectionKey; context: 'diagnostic' | 'daily'; taskId?: string };
+  | {
+      type: 'exam';
+      section: SectionKey;
+      context: 'diagnostic' | 'daily';
+      taskId?: string;
+      fullMockSequence?: boolean;
+    };
 
 export interface WritingEvaluation {
   overallBand: number;
+  task1Band?: number;
+  task2Band?: number;
   ta: number;
   cc: number;
   lr: number;

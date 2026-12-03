@@ -5,6 +5,7 @@ import { MaterialIcon } from './MaterialIcon';
 interface MockExamHubViewProps {
   state: AppState;
   onStartSection: (section: SectionKey) => void;
+  onStartFullMock: () => void;
   onOpenPlan: () => void;
   onOpenHome: () => void;
 }
@@ -19,33 +20,33 @@ const SECTIONS: Array<{
   {
     key: 'listening',
     title: 'Listening',
-    meta: '30 мин • 40 вопросов (Parts 1–4)',
+    meta: '30+2 мин • 40 вопросов (Parts 1–4)',
     description:
-      'Аудиозапись воспроизводится однократно без паузы, как на официальном компьютерном тесте.',
+      'Однократное непрерывное воспроизведение, 40 вопросов Cambridge-формата, палитра 1–40 и 2 мин на проверку.',
     icon: 'headphones',
   },
   {
     key: 'reading',
     title: 'Reading',
-    meta: '60 мин • 40 вопросов (Passages 1–3)',
+    meta: '60 мин • 3 Passages • 40 вопросов',
     description:
-      'Split-screen режим с академическими текстами и желтым маркером для выделения ключевых фраз.',
+      'Split-screen с 3 академическими текстами, T/F/NG, Y/N/NG, Matching, желтым маркером и палитрой 1–40.',
     icon: 'menu_book',
   },
   {
     key: 'writing',
     title: 'Writing',
-    meta: '60 мин • Task 1 & Task 2',
+    meta: '60 мин • Task 1 (1/3) & Task 2 (2/3)',
     description:
-      'Описание графика и академическое эссе со счетчиком слов и оценкой по критериям TA, CC, LR, GRA.',
+      'Task 1 (от 150 слов) и Task 2 (от 250 слов) без автоисправления с официальным взвешенным баллом AI.',
     icon: 'edit_note',
   },
   {
     key: 'speaking',
     title: 'Speaking',
-    meta: '11–14 мин • Голосовой AI-экзамен (Parts 1–3)',
+    meta: '11–14 мин • 3-Part Interview',
     description:
-      'Живой диалог с AI-экзаменатором, карточка Cue Card в Part 2 и мгновенный разбор речи.',
+      'Последовательное интервью: Part 1 (6 вопросов), Part 2 (1 мин подготовка + 2 мин речь), Part 3 и AI-разбор.',
     icon: 'mic',
   },
 ];
@@ -53,6 +54,7 @@ const SECTIONS: Array<{
 export const MockExamHubView: React.FC<MockExamHubViewProps> = ({
   state,
   onStartSection,
+  onStartFullMock,
   onOpenPlan,
   onOpenHome,
 }) => {
@@ -107,6 +109,31 @@ export const MockExamHubView: React.FC<MockExamHubViewProps> = ({
             style={{ width: `${pct}%` }}
           />
         </div>
+      </section>
+
+      {/* 2. Полный официальный экзамен подряд (L -> R -> W -> S) */}
+      <section className="bg-light-surface dark:bg-dark-surface border border-primary/40 rounded-lg p-lg flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+        <div className="flex items-start gap-md">
+          <div className="w-11 h-11 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <MaterialIcon name="school" className="text-[22px]" />
+          </div>
+          <div className="flex flex-col gap-xs">
+            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Полный официальный Mock Exam (как реальный IELTS)
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Listening (40 Q) → Reading (40 Q) → Writing (Task 1 & 2) → Speaking (Parts 1–3) • Общее время ~2ч 45м
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onStartFullMock}
+          className="inline-flex items-center justify-center gap-xs px-lg py-sm min-h-[44px] rounded-md bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0"
+        >
+          <MaterialIcon name="play_arrow" className="text-[20px]" />
+          <span>Начать полный экзамен</span>
+        </button>
       </section>
 
       {/* 3. 4 крупные карточки секций (2x2 Grid) */}

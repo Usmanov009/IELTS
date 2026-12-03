@@ -149,21 +149,21 @@ export default function App() {
         const overall = Math.round(((l + r + w + s) / 4) * 2) / 2;
         nextPredictedBand = overall;
 
-        const alreadyRecorded = prev.mockHistory.some((h) => h.id === 'diagnostic-mock');
-        if (!alreadyRecorded) {
-          nextMockHistory = [
-            ...prev.mockHistory,
-            {
-              id: 'diagnostic-mock',
-              label: 'Стартовый диагностический Mock',
-              date: 'Сегодня',
-              overallBand: overall,
-              listening: l,
-              reading: r,
-              writing: w,
-              speaking: s,
-            },
-          ];
+        const entry = {
+          id: 'diagnostic-mock',
+          label: 'Официальный Mock Exam',
+          date: 'Сегодня',
+          overallBand: overall,
+          listening: l,
+          reading: r,
+          writing: w,
+          speaking: s,
+        };
+        const existingIdx = prev.mockHistory.findIndex((h) => h.id === 'diagnostic-mock');
+        if (existingIdx === -1) {
+          nextMockHistory = [...prev.mockHistory, entry];
+        } else {
+          nextMockHistory = prev.mockHistory.map((h, i) => (i === existingIdx ? entry : h));
         }
       }
 
@@ -222,11 +222,47 @@ export default function App() {
     const completeExam = (res: SectionResult, mistakes: MistakeItem[]) =>
       handleSectionComplete(res, mistakes, view.context, view.taskId);
 
+    const sequence: SectionKey[] = ['listening', 'reading', 'writing', 'speaking'];
+    const seqIdx = sequence.indexOf(view.section);
+    const nextSection =
+      view.fullMockSequence && seqIdx >= 0 && seqIdx < sequence.length - 1
+        ? sequence[seqIdx + 1]
+        : undefined;
+    const nextLabels: Record<SectionKey, string> = {
+      listening: 'Далее: Listening (32 мин)',
+      reading: 'Далее: Reading (60 мин)',
+      writing: 'Далее: Writing (60 мин)',
+      speaking: 'Далее: Speaking (11–14 мин)',
+    };
+    const proceedNext = nextSection
+      ? () =>
+          setView({
+            type: 'exam',
+            section: nextSection,
+            context: 'diagnostic',
+            fullMockSequence: true,
+          })
+      : undefined;
+
     if (view.section === 'listening') {
-      return <ListeningExam onExit={exitExam} onComplete={completeExam} />;
+      return (
+        <ListeningExam
+          onExit={exitExam}
+          onComplete={completeExam}
+          onProceedNext={proceedNext}
+          nextSectionLabel={nextSection ? nextLabels[nextSection] : undefined}
+        />
+      );
     }
     if (view.section === 'reading') {
-      return <ReadingExam onExit={exitExam} onComplete={completeExam} />;
+      return (
+        <ReadingExam
+          onExit={exitExam}
+          onComplete={completeExam}
+          onProceedNext={proceedNext}
+          nextSectionLabel={nextSection ? nextLabels[nextSection] : undefined}
+        />
+      );
     }
     if (view.section === 'writing') {
       return (
@@ -234,6 +270,8 @@ export default function App() {
           targetBand={state.profile.targetBand}
           onExit={exitExam}
           onComplete={completeExam}
+          onProceedNext={proceedNext}
+          nextSectionLabel={nextSection ? nextLabels[nextSection] : undefined}
         />
       );
     }
@@ -288,6 +326,14 @@ export default function App() {
           state={state}
           onStartSection={(section) =>
             setView({ type: 'exam', section, context: 'diagnostic' })
+          }
+          onStartFullMock={() =>
+            setView({
+              type: 'exam',
+              section: 'listening',
+              context: 'diagnostic',
+              fullMockSequence: true,
+            })
           }
           onOpenPlan={() => setView({ type: 'tab', tab: 'plan' })}
           onOpenHome={() => setView({ type: 'tab', tab: 'home' })}

@@ -44,23 +44,30 @@ app.post('/api/evaluate-writing', async (req, res) => {
       });
     }
 
+    const wordCount = (txt?: string) => (txt?.trim() ? txt.trim().split(/\s+/).length : 0);
+    const t1Words = wordCount(task1Text);
+    const t2Words = wordCount(task2Text);
+
     const prompt = `
 Ты — сертифицированный экзаменатор IELTS Academic Writing.
 Целевой балл студента: ${targetBand || '6.5'}.
 
-TASK 1 PROMPT:
+TASK 1 PROMPT (minimum 150 words, weight 1/3):
 ${task1Prompt || 'N/A'}
 
-CANDIDATE TASK 1 RESPONSE:
+CANDIDATE TASK 1 RESPONSE (${t1Words} words):
 ${task1Text || '(No response submitted)'}
 
-TASK 2 PROMPT:
+TASK 2 PROMPT (minimum 250 words, weight 2/3):
 ${task2Prompt || 'N/A'}
 
-CANDIDATE TASK 2 RESPONSE:
+CANDIDATE TASK 2 RESPONSE (${t2Words} words):
 ${task2Text || '(No response submitted)'}
 
-Оцени работу строго по официальным дескрипторам IELTS Writing (шаг 0.5, от 3.0 до 9.0):
+Оцени работу строго по официальным дескрипторам IELTS Writing (шаг 0.5, от 1.0 до 9.0):
+- task1Band: отдельная оценка Task 1 (если < 150 слов, снижай TA за недобор; если пусто — 0 или 1.0)
+- task2Band: отдельная оценка Task 2 (если < 250 слов, снижай TR за недобор; если пусто — 0 или 1.0)
+- overallBand: официальный взвешенный балл = округление до ближайшего 0.5 от (task1Band + 2 * task2Band) / 3
 - TA (Task Achievement / Response)
 - CC (Coherence and Cohesion)
 - LR (Lexical Resource)
@@ -79,6 +86,8 @@ ${task2Text || '(No response submitted)'}
           type: Type.OBJECT,
           properties: {
             overallBand: { type: Type.NUMBER },
+            task1Band: { type: Type.NUMBER },
+            task2Band: { type: Type.NUMBER },
             ta: { type: Type.NUMBER },
             cc: { type: Type.NUMBER },
             lr: { type: Type.NUMBER },
@@ -104,12 +113,20 @@ ${task2Text || '(No response submitted)'}
               },
             },
           },
-          required: ['overallBand', 'ta', 'cc', 'lr', 'gra', 'summary', 'strengths', 'improvements', 'rewrittenExamples'],
+          required: ['overallBand', 'task1Band', 'task2Band', 'ta', 'cc', 'lr', 'gra', 'summary', 'strengths', 'improvements', 'rewrittenExamples'],
         },
       },
     });
 
-    const parsed = JSON.parse((response.text ?? '{}').trim());
+    const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+      overallBand?: number;
+      task1Band?: number;
+      task2Band?: number;
+    };
+    if (typeof parsed.task1Band === 'number' && typeof parsed.task2Band === 'number') {
+      const weighted = (parsed.task1Band + 2 * parsed.task2Band) / 3;
+      parsed.overallBand = Math.round(weighted * 2) / 2;
+    }
     return res.json(parsed);
   } catch (error) {
     console.error('Writing evaluation error:', error);

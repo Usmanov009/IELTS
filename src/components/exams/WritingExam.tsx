@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WRITING_PROMPTS } from '../../data/examContent';
 import { MistakeItem, SectionResult, TargetBand, WritingEvaluation } from '../../types/ielts';
 import { MaterialIcon } from '../MaterialIcon';
@@ -7,6 +7,8 @@ interface WritingExamProps {
   targetBand: TargetBand;
   onExit: () => void;
   onComplete: (result: SectionResult, newMistakes: MistakeItem[]) => void;
+  onProceedNext?: () => void;
+  nextSectionLabel?: string;
 }
 
 function countWords(text: string): number {
@@ -19,38 +21,39 @@ export const WritingExam: React.FC<WritingExamProps> = ({
   targetBand,
   onExit,
   onComplete,
+  onProceedNext,
+  nextSectionLabel,
 }) => {
+  const [started, setStarted] = useState(false);
   const [activeTask, setActiveTask] = useState<'task1' | 'task2'>('task1');
   const [task1Text, setTask1Text] = useState('');
   const [task2Text, setTask2Text] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(60 * 60);
   const [loading, setLoading] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<WritingEvaluation | null>(null);
 
-  useEffect(() => {
-    if (evaluation) return;
-    const id = window.setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [evaluation]);
+  const task1Ref = useRef(task1Text);
+  task1Ref.current = task1Text;
+  const task2Ref = useRef(task2Text);
+  task2Ref.current = task2Text;
+  const autoSubmittedRef = useRef(false);
 
-  const formatTime = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
+  const submitToExaminer = useCallback(async (isAutoSubmit = false) => {
+    const t1 = task1Ref.current;
+    const t2 = task2Ref.current;
+    const c1 = countWords(t1);
+    const c2 = countWords(t2);
 
-  const w1Count = countWords(task1Text);
-  const w2Count = countWords(task2Text);
-
-  const handleEvaluate = async () => {
-    if (w1Count < 20 && w2Count < 20) {
-      setErrorMsg('Напишите хотя бы краткий ответ для Task 1 или Task 2 (от 20 слов) перед отправкой на проверку AI.');
+    if (!isAutoSubmit && c1 < 10 && c2 < 10) {
+      setConfirmSubmit(false);
+      setErrorMsg('Напишите хотя бы краткий ответ для Task 1 или Task 2 перед отправкой на проверку AI.');
       return;
     }
 
+    setConfirmSubmit(false);
     setLoading(true);
     setErrorMsg(null);
 
@@ -60,9 +63,9 @@ export const WritingExam: React.FC<WritingExamProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           task1Prompt: WRITING_PROMPTS.task1.instruction,
-          task1Text,
+          task1Text: t1,
           task2Prompt: WRITING_PROMPTS.task2.instruction,
-          task2Text,
+          task2Text: t2,
           targetBand,
         }),
       });
@@ -79,7 +82,7 @@ export const WritingExam: React.FC<WritingExamProps> = ({
         id: `m-w-${Date.now()}-${idx}`,
         section: 'writing',
         category: 'AI Writing Feedback (LR / GRA)',
-        source: 'Diagnostic Mock • Writing',
+        source: 'Official Mock • Writing',
         question: 'Улучшение академического стиля и грамматики',
         userAnswer: ex.original,
         correctAnswer: ex.improved,
@@ -103,16 +106,41 @@ export const WritingExam: React.FC<WritingExamProps> = ({
     } finally {
       setLoading(false);
     }
+  }, [onComplete, targetBand]);
+
+  useEffect(() => {
+    if (!started || evaluation) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(id);
+          if (!autoSubmittedRef.current) {
+            autoSubmittedRef.current = true;
+            submitToExaminer(true);
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [started, evaluation, submitToExaminer]);
+
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
+  const w1Count = countWords(task1Text);
+  const w2Count = countWords(task2Text);
   const chartData = WRITING_PROMPTS.task1.data;
   const maxVal = 1800;
 
-  return (
-    <div className="min-h-screen bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface flex flex-col">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-10 bg-light-surface dark:bg-dark-surface border-b border-light-outline dark:border-dark-outline px-lg py-md flex flex-wrap items-center justify-between gap-md">
-        <div className="flex items-center gap-md">
+  if (!started) {
+    return (
+      <div className="min-h-screen bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface flex flex-col">
+        <header className="bg-light-surface dark:bg-dark-surface border-b border-light-outline dark:border-dark-outline px-lg py-md flex items-center justify-between">
           <button
             type="button"
             onClick={onExit}
@@ -121,16 +149,80 @@ export const WritingExam: React.FC<WritingExamProps> = ({
             <MaterialIcon name="arrow_back" className="text-[18px]" />
             <span>Выйти</span>
           </button>
+          <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            IELTS Academic • Computer-Delivered Format
+          </span>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center p-lg">
+          <section className="max-w-2xl w-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline rounded-lg p-xl flex flex-col gap-lg">
+            <div className="flex items-center gap-md">
+              <div className="w-12 h-12 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <MaterialIcon name="edit_note" className="text-[26px]" />
+              </div>
+              <div>
+                <h1 className="font-headline text-headline-md">IELTS Academic Writing — Instructions</h1>
+                <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Task 1 & Task 2 • 60 minutes total
+                </p>
+              </div>
+            </div>
+
+            <div className="p-md rounded-md bg-light-background dark:bg-dark-background border border-light-outline dark:border-dark-outline flex flex-col gap-sm">
+              <p className="font-title text-title-sm">Official Examination Rules:</p>
+              <ul className="list-disc pl-lg flex flex-col gap-xs text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <li><strong>Task 1:</strong> Write at least <strong>150 words</strong> (recommended 20 minutes). Carries <strong>1/3</strong> of the final Writing band.</li>
+                <li><strong>Task 2:</strong> Write at least <strong>250 words</strong> (recommended 40 minutes). Carries <strong>2/3</strong> of the final Writing band.</li>
+                <li>Browser spellcheck is disabled during the test, matching official CD-IELTS exam workstations.</li>
+                <li>You may switch freely between Task 1 and Task 2. At <code>00:00</code>, responses are submitted automatically.</li>
+              </ul>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setStarted(true)}
+                className="inline-flex items-center gap-xs px-xl py-sm min-h-[44px] rounded-md bg-primary text-on-primary font-label text-label-lg hover:opacity-95"
+              >
+                <MaterialIcon name="play_arrow" className="text-[20px]" />
+                <span>Start Writing Test</span>
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface flex flex-col">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-10 bg-light-surface dark:bg-dark-surface border-b border-light-outline dark:border-dark-outline px-lg py-md flex flex-wrap items-center justify-between gap-md">
+        <div className="flex items-center gap-md">
+          <button
+            type="button"
+            onClick={() => (evaluation ? onExit() : setConfirmExit(true))}
+            className="inline-flex items-center gap-xs px-md py-sm rounded-md border border-light-outline dark:border-dark-outline text-label-md hover:border-primary"
+          >
+            <MaterialIcon name="arrow_back" className="text-[18px]" />
+            <span>Выйти</span>
+          </button>
           <div className="flex flex-col">
             <span className="font-title text-title-md">IELTS Academic Writing</span>
             <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Оценка по критериям TA, CC, LR, GRA
+              Task 1 (1/3) + Task 2 (2/3) • TA/TR, CC, LR, GRA
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-md">
-          <div className="inline-flex items-center gap-xs px-md py-sm rounded-md bg-light-background dark:bg-dark-background border border-light-outline dark:border-dark-outline font-mono text-mono-md tabular-nums">
+          <div
+            className={`inline-flex items-center gap-xs px-md py-sm rounded-md border font-mono text-mono-md tabular-nums ${
+              secondsLeft <= 300
+                ? 'bg-warning-container text-on-warning-container border-warning'
+                : 'bg-light-background dark:bg-dark-background border-light-outline dark:border-dark-outline'
+            }`}
+          >
             <MaterialIcon name="timer" className="text-[18px] text-primary" />
             <span>{formatTime(secondsLeft)}</span>
           </div>
@@ -138,11 +230,11 @@ export const WritingExam: React.FC<WritingExamProps> = ({
             <button
               type="button"
               disabled={loading}
-              onClick={handleEvaluate}
+              onClick={() => setConfirmSubmit(true)}
               className="inline-flex items-center gap-xs px-lg py-sm min-h-[40px] rounded-md bg-primary text-on-primary font-label text-label-lg hover:opacity-95 disabled:opacity-60"
             >
               <MaterialIcon name={loading ? 'hourglass_top' : 'auto_awesome'} className="text-[18px]" />
-              <span>{loading ? 'Проверка AI...' : 'Отправить на проверку AI'}</span>
+              <span>{loading ? 'Проверка AI...' : 'Завершить и оценить'}</span>
             </button>
           )}
         </div>
@@ -157,7 +249,7 @@ export const WritingExam: React.FC<WritingExamProps> = ({
             </div>
             <button
               type="button"
-              onClick={handleEvaluate}
+              onClick={() => submitToExaminer(false)}
               className="px-md py-xs rounded-md bg-light-surface text-light-on-surface font-label text-label-md shrink-0"
             >
               Повторить
@@ -169,26 +261,43 @@ export const WritingExam: React.FC<WritingExamProps> = ({
           <section className="bg-light-surface dark:bg-dark-surface border-2 border-success rounded-lg p-lg flex flex-col gap-lg">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md pb-md border-b border-light-outline dark:border-dark-outline">
               <div>
-                <span className="font-label text-label-md text-success">AI-проверка завершена</span>
+                <span className="font-label text-label-md text-success">Official Weighted Writing Evaluation</span>
                 <h2 className="font-headline text-headline-lg tabular-nums">
-                  Итоговый Writing Band: {evaluation.overallBand.toFixed(1)}
+                  Overall Writing Band: {evaluation.overallBand.toFixed(1)}
                 </h2>
+                {evaluation.task1Band !== undefined && evaluation.task2Band !== undefined && (
+                  <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    Task 1 (1/3): Band {evaluation.task1Band.toFixed(1)} • Task 2 (2/3): Band {evaluation.task2Band.toFixed(1)}
+                  </p>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={onExit}
-                className="px-lg py-sm min-h-[44px] rounded-md bg-primary text-on-primary font-label text-label-lg self-start"
-              >
-                Вернуться в Mock Exam
-              </button>
+              <div className="flex items-center gap-sm shrink-0">
+                <button
+                  type="button"
+                  onClick={onExit}
+                  className="px-md py-sm min-h-[44px] rounded-md border border-light-outline dark:border-dark-outline font-label text-label-md"
+                >
+                  В Mock Hub
+                </button>
+                {onProceedNext && (
+                  <button
+                    type="button"
+                    onClick={onProceedNext}
+                    className="inline-flex items-center gap-xs px-lg py-sm min-h-[44px] rounded-md bg-primary text-on-primary font-label text-label-lg"
+                  >
+                    <span>{nextSectionLabel || 'Следующая секция'}</span>
+                    <MaterialIcon name="arrow_forward" className="text-[18px]" />
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-md">
               {[
-                { label: 'Task Achievement (TA)', score: evaluation.ta },
-                { label: 'Coherence & Cohesion (CC)', score: evaluation.cc },
-                { label: 'Lexical Resource (LR)', score: evaluation.lr },
-                { label: 'Grammar Range (GRA)', score: evaluation.gra },
+                { label: 'Task Achievement / Response', score: evaluation.ta },
+                { label: 'Coherence & Cohesion', score: evaluation.cc },
+                { label: 'Lexical Resource', score: evaluation.lr },
+                { label: 'Grammar Range & Accuracy', score: evaluation.gra },
               ].map((c) => (
                 <div
                   key={c.label}
@@ -246,7 +355,7 @@ export const WritingExam: React.FC<WritingExamProps> = ({
         )}
 
         {/* Task Tabs */}
-        <div className="flex items-center gap-sm">
+        <div className="flex items-center gap-sm flex-wrap">
           <button
             type="button"
             onClick={() => setActiveTask('task1')}
@@ -256,7 +365,7 @@ export const WritingExam: React.FC<WritingExamProps> = ({
                 : 'bg-light-surface dark:bg-dark-surface border-light-outline dark:border-dark-outline hover:border-primary'
             }`}
           >
-            Task 1 • Описание графика ({w1Count}/150 слов)
+            Task 1 • Academic Chart ({w1Count}/150 words)
           </button>
           <button
             type="button"
@@ -267,7 +376,7 @@ export const WritingExam: React.FC<WritingExamProps> = ({
                 : 'bg-light-surface dark:bg-dark-surface border-light-outline dark:border-dark-outline hover:border-primary'
             }`}
           >
-            Task 2 • Opinion Essay ({w2Count}/250 слов)
+            Task 2 • Opinion Essay ({w2Count}/250 words)
           </button>
         </div>
 
@@ -285,7 +394,7 @@ export const WritingExam: React.FC<WritingExamProps> = ({
 
             {activeTask === 'task1' && (
               <div className="mt-sm p-md rounded-md bg-light-background dark:bg-dark-background border border-light-outline dark:border-dark-outline flex flex-col gap-sm">
-                <div className="flex items-center justify-between text-label-md">
+                <div className="flex items-center justify-between text-label-md flex-wrap gap-sm">
                   <span className="font-semibold">Global Renewable Energy Capacity (GW)</span>
                   <div className="flex items-center gap-md text-label-sm">
                     <span className="inline-flex items-center gap-xs">
@@ -334,15 +443,15 @@ export const WritingExam: React.FC<WritingExamProps> = ({
 
             <div className="mt-auto pt-md border-t border-light-outline dark:border-dark-outline text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {activeTask === 'task1'
-                ? 'Рекомендуемый объем: от 150 слов • Время: ~20 минут.'
-                : 'Рекомендуемый объем: от 250 слов • Время: ~40 минут.'}
+                ? 'Minimum: 150 words • Recommended time: 20 minutes • Weight: 1/3.'
+                : 'Minimum: 250 words • Recommended time: 40 minutes • Weight: 2/3.'}
             </div>
           </section>
 
-          {/* Essay Editor */}
+          {/* Essay Editor (spellcheck disabled like real CD-IELTS) */}
           <section className="bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-md">
             <div className="flex items-center justify-between">
-              <span className="font-title text-title-sm">Ваш текст ({activeTask === 'task1' ? 'Task 1' : 'Task 2'})</span>
+              <span className="font-title text-title-sm">Your Response ({activeTask === 'task1' ? 'Task 1' : 'Task 2'})</span>
               <span
                 className={`font-mono text-mono-sm tabular-nums ${
                   (activeTask === 'task1' ? w1Count >= 150 : w2Count >= 250)
@@ -350,7 +459,7 @@ export const WritingExam: React.FC<WritingExamProps> = ({
                     : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
                 }`}
               >
-                Слов: {activeTask === 'task1' ? w1Count : w2Count} /{' '}
+                Words: {activeTask === 'task1' ? w1Count : w2Count} /{' '}
                 {activeTask === 'task1' ? 150 : 250}
               </span>
             </div>
@@ -361,7 +470,10 @@ export const WritingExam: React.FC<WritingExamProps> = ({
                 activeTask === 'task1' ? setTask1Text(e.target.value) : setTask2Text(e.target.value)
               }
               disabled={Boolean(evaluation)}
-              rows={14}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+              rows={15}
               placeholder={
                 activeTask === 'task1'
                   ? 'Write your Task 1 report describing key trends and comparisons...'
@@ -372,6 +484,64 @@ export const WritingExam: React.FC<WritingExamProps> = ({
           </section>
         </div>
       </main>
+
+      {/* Exit Modal */}
+      {confirmExit && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-md">
+          <div className="max-w-md w-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-md">
+            <h2 className="font-title text-title-md">Выйти из Writing Exam?</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Написанный текст не будет сохранён и отправлен на оценку.
+            </p>
+            <div className="flex justify-end gap-sm">
+              <button
+                type="button"
+                onClick={() => setConfirmExit(false)}
+                className="px-md py-sm rounded-md border border-light-outline dark:border-dark-outline text-label-md"
+              >
+                Продолжить
+              </button>
+              <button
+                type="button"
+                onClick={onExit}
+                className="px-md py-sm rounded-md bg-error text-white text-label-md"
+              >
+                Выйти
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Submit Confirmation Modal */}
+      {confirmSubmit && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-md">
+          <div className="max-w-md w-full bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-md">
+            <h2 className="font-title text-title-md">Отправить Writing на проверку?</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Task 1: {w1Count}/150 слов • Task 2: {w2Count}/250 слов.
+              {(w1Count < 150 || w2Count < 250) &&
+                ' Внимание: на реальном экзамене недобор слов снижает балл TA/TR.'}
+            </p>
+            <div className="flex justify-end gap-sm">
+              <button
+                type="button"
+                onClick={() => setConfirmSubmit(false)}
+                className="px-md py-sm rounded-md border border-light-outline dark:border-dark-outline text-label-md"
+              >
+                Дописать
+              </button>
+              <button
+                type="button"
+                onClick={() => submitToExaminer(false)}
+                className="px-md py-sm rounded-md bg-primary text-on-primary text-label-md"
+              >
+                Отправить AI-экзаменатору
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
