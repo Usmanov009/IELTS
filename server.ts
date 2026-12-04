@@ -3,6 +3,16 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
+import {
+  buildReliablePracticePrompt,
+  buildSpeakingEvaluationPrompt,
+  buildSpeakingFollowupPrompt,
+  buildWritingEvaluationPrompt,
+  RELIABLE_PRACTICE_SYSTEM_PROMPT,
+  SPEAKING_EXAMINER_SYSTEM_PROMPT,
+  SPEAKING_FOLLOWUP_SYSTEM_PROMPT,
+  WRITING_EXAMINER_SYSTEM_PROMPT,
+} from './server/ieltsPrompts.ts';
 
 dotenv.config();
 
@@ -48,39 +58,22 @@ app.post('/api/evaluate-writing', async (req, res) => {
     const t1Words = wordCount(task1Text);
     const t2Words = wordCount(task2Text);
 
-    const prompt = `
-Ты — сертифицированный экзаменатор IELTS Academic Writing.
-Целевой балл студента: ${targetBand || '6.5'}.
-
-TASK 1 PROMPT (minimum 150 words, weight 1/3):
-${task1Prompt || 'N/A'}
-
-CANDIDATE TASK 1 RESPONSE (${t1Words} words):
-${task1Text || '(No response submitted)'}
-
-TASK 2 PROMPT (minimum 250 words, weight 2/3):
-${task2Prompt || 'N/A'}
-
-CANDIDATE TASK 2 RESPONSE (${t2Words} words):
-${task2Text || '(No response submitted)'}
-
-Оцени работу строго по официальным дескрипторам IELTS Writing (шаг 0.5, от 1.0 до 9.0):
-- task1Band: отдельная оценка Task 1 (если < 150 слов, снижай TA за недобор; если пусто — 0 или 1.0)
-- task2Band: отдельная оценка Task 2 (если < 250 слов, снижай TR за недобор; если пусто — 0 или 1.0)
-- overallBand: официальный взвешенный балл = округление до ближайшего 0.5 от (task1Band + 2 * task2Band) / 3
-- TA (Task Achievement / Response)
-- CC (Coherence and Cohesion)
-- LR (Lexical Resource)
-- GRA (Grammatical Range and Accuracy)
-
-Дай конструктивный, предметный разбор на русском языке (с цитированием конкретных английских фраз кандидата).
-Также выдели до 3 конкретных ошибок (grammar/lexical/structure) с исправленными вариантами уровня Band 7.0+ для занесения в банк ошибок.
-`.trim();
+    const prompt = buildWritingEvaluationPrompt({
+      task1Prompt: task1Prompt || 'N/A',
+      task1Text: task1Text || '',
+      t1Words,
+      task2Prompt: task2Prompt || 'N/A',
+      task2Text: task2Text || '',
+      t2Words,
+      targetBand: targetBand || '6.5',
+    });
 
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
+        systemInstruction: WRITING_EXAMINER_SYSTEM_PROMPT,
+        temperature: 0.2,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -153,27 +146,14 @@ app.post('/api/evaluate-speaking', async (req, res) => {
       .map((item, idx) => `[${idx + 1}. ${item.part}]\nExaminer: ${item.question}\nCandidate: ${item.answer || '(No answer)'}`)
       .join('\n\n');
 
-    const prompt = `
-Ты — сертифицированный экзаменатор IELTS Speaking.
-Целевой балл студента: ${targetBand || '6.5'}.
-
-ТРАНСКРИПТ ЭКЗАМЕНА:
-${formatted}
-
-Оцени устные ответы по 4 официальным критериям IELTS Speaking (шаг 0.5, от 3.0 до 9.0):
-- fluency (Fluency and Coherence)
-- lexical (Lexical Resource)
-- grammar (Grammatical Range and Accuracy)
-- pronunciationScore (Pronunciation / Delivery, оценка темпа, связности и произношения/структуры по тексту)
-- overallBand: среднее арифметическое 4 критериев, округлённое до ближайшего 0.5
-
-Дай краткий итоговый вердикт на русском языке, 2–3 сильные стороны, 2–3 рекомендации и до 3 примеров улучшения речи (оригинал -> уровень Band 7.5+ -> пояснение на русском).
-`.trim();
+    const prompt = buildSpeakingEvaluationPrompt(formatted, targetBand || '6.5');
 
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
+        systemInstruction: SPEAKING_EXAMINER_SYSTEM_PROMPT,
+        temperature: 0.2,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -260,13 +240,155 @@ app.post('/api/speaking-followup', async (req, res) => {
 
     const response = await ai.models.generateContent({
       model: 'gemini-4-hydrogen',
-      contents: `You are an IELTS Speaking Examiner conducting ${part} on the topic "${topic}". The candidate just said: "${lastAnswer}". Ask ONE concise, natural IELTS examiner follow-up question in English (max 22 words). Return only the question text.`,
+      contents: buildSpeakingFollowupPrompt(part, topic, lastAnswer),
+      config: {
+        systemInstruction: SPEAKING_FOLLOWUP_SYSTEM_PROMPT,
+        temperature: 0.3,
+      },
     });
 
     return res.json({ question: (response.text ?? '').trim() });
   } catch (error) {
     console.error('Speaking followup error:', error);
     const message = error instanceof Error ? error.message : 'Ошибка генерации вопроса';
+    return res.status(500).json({ error: message });
+  }
+});
+
+app.post('/api/generate-practice', async (req, res) => {
+  try {
+    const { section, topicHint } = req.body as {
+      section?: 'reading' | 'writing' | 'speaking';
+      topicHint?: string;
+    };
+
+    const targetSection = section === 'writing' || section === 'speaking' ? section : 'reading';
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error: 'GEMINI_API_KEY не настроен на сервере.',
+      });
+    }
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: buildReliablePracticePrompt(targetSection, topicHint),
+      config: {
+        systemInstruction: RELIABLE_PRACTICE_SYSTEM_PROMPT,
+        temperature: 0.2,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            section: { type: Type.STRING },
+            title: { type: Type.STRING },
+            passageParagraphs: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  label: { type: Type.STRING },
+                  text: { type: Type.STRING },
+                },
+              },
+            },
+            readingQuestions: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  number: { type: Type.NUMBER },
+                  type: { type: Type.STRING },
+                  prompt: { type: Type.STRING },
+                  correctAnswer: { type: Type.STRING },
+                  evidenceQuote: { type: Type.STRING },
+                  explanation: { type: Type.STRING },
+                },
+              },
+            },
+            writingPrompt: { type: Type.STRING },
+            writingChecklist: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            collocations: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            speakingSet: {
+              type: Type.OBJECT,
+              properties: {
+                part1Topic: { type: Type.STRING },
+                part1Questions: { type: Type.ARRAY, items: { type: Type.STRING } },
+                part2CueCard: { type: Type.STRING },
+                part2Bullets: { type: Type.ARRAY, items: { type: Type.STRING } },
+                part3Questions: { type: Type.ARRAY, items: { type: Type.STRING } },
+              },
+            },
+          },
+          required: ['section', 'title'],
+        },
+      },
+    });
+
+    const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+      section?: string;
+      title?: string;
+      passageParagraphs?: Array<{ label: string; text: string }>;
+      readingQuestions?: Array<{
+        number: number;
+        type: string;
+        prompt: string;
+        correctAnswer: string;
+        evidenceQuote: string;
+        explanation: string;
+      }>;
+      writingPrompt?: string;
+      writingChecklist?: string[];
+      collocations?: string[];
+      speakingSet?: {
+        part1Topic: string;
+        part1Questions: string[];
+        part2CueCard: string;
+        part2Bullets: string[];
+        part3Questions: string[];
+      };
+    };
+
+    // Programmatic reliability check for Reading items:
+    // Ensure gap_fill answers appear verbatim in the passage & evidenceQuote has grounding
+    let verifiedCount = 0;
+    let totalChecks = 0;
+    if (targetSection === 'reading' && parsed.passageParagraphs && parsed.readingQuestions) {
+      const fullPassage = parsed.passageParagraphs.map((p) => p.text).join(' ').toLowerCase();
+      parsed.readingQuestions = parsed.readingQuestions.map((q) => {
+        totalChecks += 1;
+        const ans = (q.correctAnswer || '').trim();
+        const isGap = q.type === 'gap_fill';
+        const gapOk = !isGap || (ans.split(/\s+/).length === 1 && fullPassage.includes(ans.toLowerCase()));
+        const quoteWords = (q.evidenceQuote || '')
+          .toLowerCase()
+          .split(/\s+/)
+          .filter((w) => w.length > 3);
+        const quoteOk =
+          quoteWords.length === 0 ||
+          quoteWords.filter((w) => fullPassage.includes(w)).length >= Math.ceil(quoteWords.length * 0.6);
+        if (gapOk && quoteOk) verifiedCount += 1;
+        return q;
+      });
+    }
+
+    return res.json({
+      ...parsed,
+      verification: {
+        verifiedCount,
+        totalChecks,
+        promptStandard: 'Cambridge IELTS Academic • Evidence-Grounded',
+      },
+    });
+  } catch (error) {
+    console.error('Practice generation error:', error);
+    const message = error instanceof Error ? error.message : 'Ошибка генерации задания';
     return res.status(500).json({ error: message });
   }
 });

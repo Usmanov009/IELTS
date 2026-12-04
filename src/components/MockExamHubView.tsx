@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { OFFICIAL_IELTS_RESOURCES } from '../data/officialResources';
 import { AppState, SectionKey } from '../types/ielts';
 import { MaterialIcon } from './MaterialIcon';
 
@@ -64,6 +65,60 @@ export const MockExamHubView: React.FC<MockExamHubViewProps> = ({
   const completedKeys = SECTIONS.filter((s) => diagnostic[s.key].status === 'completed');
   const completedCount = completedKeys.length;
   const pct = Math.round((completedCount / 4) * 100);
+
+  const [genSection, setGenSection] = useState<'reading' | 'writing' | 'speaking'>('reading');
+  const [genTopic, setGenTopic] = useState('');
+  const [genLoading, setGenLoading] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
+  const [genResult, setGenResult] = useState<{
+    section: string;
+    title: string;
+    passageParagraphs?: Array<{ label: string; text: string }>;
+    readingQuestions?: Array<{
+      number: number;
+      type: string;
+      prompt: string;
+      correctAnswer: string;
+      evidenceQuote: string;
+      explanation: string;
+    }>;
+    writingPrompt?: string;
+    writingChecklist?: string[];
+    collocations?: string[];
+    speakingSet?: {
+      part1Topic: string;
+      part1Questions: string[];
+      part2CueCard: string;
+      part2Bullets: string[];
+      part3Questions: string[];
+    };
+    verification?: {
+      verifiedCount: number;
+      totalChecks: number;
+      promptStandard: string;
+    };
+  } | null>(null);
+  const [showAnswers, setShowAnswers] = useState(false);
+
+  const handleGenerateReliableDrill = async () => {
+    setGenLoading(true);
+    setGenError(null);
+    setShowAnswers(false);
+    try {
+      const res = await fetch('/api/generate-practice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section: genSection, topicHint: genTopic }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Не удалось сгенерировать задание.');
+      setGenResult(data);
+    } catch (err) {
+      setGenError(err instanceof Error ? err.message : 'Ошибка соединения с сервером.');
+    } finally {
+      setGenLoading(false);
+    }
+  };
 
   const avgBand =
     completedCount === 4
@@ -262,6 +317,206 @@ export const MockExamHubView: React.FC<MockExamHubViewProps> = ({
           </div>
         </section>
       )}
+
+      {/* Official IDP / British Council / Cambridge Reliable Materials */}
+      <section className="bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+          <div className="flex flex-col gap-xs">
+            <div className="flex items-center gap-xs">
+              <MaterialIcon name="verified_user" className="text-[20px] text-success" />
+              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Официальные материалы (IDP • British Council • Cambridge)
+              </h2>
+            </div>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              За 7–14 дней до реального экзамена приоритетно используйте только проверенные официальные тесты прошлых лет и тренажёры организаторов IELTS.
+            </p>
+          </div>
+          <span className="px-sm py-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm self-start whitespace-nowrap">
+            100% Reliable Sources
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
+          {OFFICIAL_IELTS_RESOURCES.map((res) => (
+            <a
+              key={res.id}
+              href={res.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-md rounded-md bg-light-background dark:bg-dark-background border border-light-outline dark:border-dark-outline hover:border-primary transition-colors flex flex-col justify-between gap-sm"
+            >
+              <div className="flex flex-col gap-xs">
+                <div className="flex items-center justify-between gap-sm">
+                  <span className="font-mono text-mono-sm text-primary font-semibold">
+                    {res.provider}
+                  </span>
+                  <MaterialIcon name="open_in_new" className="text-[16px] text-light-on-surface-variant" />
+                </div>
+                <h3 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                  {res.title}
+                </h3>
+                <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {res.description}
+                </p>
+              </div>
+              <span className="font-label text-label-sm text-success">
+                {res.useCase}
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* Reliable Evidence-Grounded AI Practice Generator */}
+      <section className="bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline rounded-lg p-lg flex flex-col gap-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+          <div className="flex flex-col gap-xs">
+            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Дополнительная практика по строгому Cambridge-промпту
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Генерация доп. заданий с обязательной проверкой цитат из текста (Evidence-Grounded) для исключения ошибок AI. Для финального прогона перед экзаменом используйте официальные источники выше.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-sm">
+          <div className="flex items-center gap-xs">
+            {(['reading', 'writing', 'speaking'] as const).map((sec) => (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => setGenSection(sec)}
+                className={`px-md py-xs rounded-md border font-label text-label-md capitalize ${
+                  genSection === sec
+                    ? 'bg-primary text-on-primary border-primary'
+                    : 'bg-light-background dark:bg-dark-background border-light-outline dark:border-dark-outline'
+                }`}
+              >
+                {sec}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            value={genTopic}
+            onChange={(e) => setGenTopic(e.target.value)}
+            placeholder="Тема (необязательно, напр. Urban Climate)"
+            className="flex-1 min-w-[220px] px-md py-xs rounded-md bg-light-background dark:bg-dark-background border border-light-outline dark:border-dark-outline text-body-sm"
+          />
+          <button
+            type="button"
+            disabled={genLoading}
+            onClick={handleGenerateReliableDrill}
+            className="inline-flex items-center gap-xs px-lg py-xs min-h-[40px] rounded-md bg-primary text-on-primary font-label text-label-md hover:opacity-95 disabled:opacity-60"
+          >
+            <MaterialIcon name={genLoading ? 'hourglass_top' : 'auto_awesome'} className="text-[18px]" />
+            <span>{genLoading ? 'Проверка и генерация...' : 'Сгенерировать задание'}</span>
+          </button>
+        </div>
+
+        {genError && (
+          <p className="text-body-sm text-error">{genError}</p>
+        )}
+
+        {genResult && (
+          <div className="p-md rounded-md bg-light-background dark:bg-dark-background border border-light-outline dark:border-dark-outline flex flex-col gap-md">
+            <div className="flex flex-wrap items-center justify-between gap-sm border-b border-light-outline dark:border-dark-outline pb-sm">
+              <div>
+                <h3 className="font-title text-title-sm">{genResult.title}</h3>
+                {genResult.verification && (
+                  <span className="font-mono text-mono-sm text-success">
+                    {genResult.verification.promptStandard}
+                    {genResult.verification.totalChecks > 0
+                      ? ` • Проверено вопросов: ${genResult.verification.verifiedCount}/${genResult.verification.totalChecks}`
+                      : ''}
+                  </span>
+                )}
+              </div>
+              {genResult.readingQuestions && (
+                <button
+                  type="button"
+                  onClick={() => setShowAnswers((v) => !v)}
+                  className="px-md py-xs rounded-md border border-primary text-primary font-label text-label-sm"
+                >
+                  {showAnswers ? 'Скрыть ключи' : 'Показать ключи и цитаты'}
+                </button>
+              )}
+            </div>
+
+            {genResult.passageParagraphs && (
+              <div className="flex flex-col gap-sm">
+                {genResult.passageParagraphs.map((p) => (
+                  <p key={p.label} className="font-exam text-body-sm leading-relaxed">
+                    <strong className="font-mono text-primary mr-xs">{p.label}</strong>
+                    {p.text}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {genResult.readingQuestions && (
+              <div className="flex flex-col gap-sm pt-sm border-t border-light-outline dark:border-dark-outline">
+                {genResult.readingQuestions.map((q) => (
+                  <div key={q.number} className="flex flex-col gap-xs text-body-sm">
+                    <p className="font-medium">
+                      <span className="font-mono text-primary mr-xs">Q{q.number}.</span>
+                      {q.prompt} <span className="text-light-on-surface-variant">({q.type})</span>
+                    </p>
+                    {showAnswers && (
+                      <p className="text-body-sm text-success">
+                        <strong>Ответ:</strong> {q.correctAnswer} — <em>“{q.evidenceQuote}”</em> ({q.explanation})
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {genResult.writingPrompt && (
+              <div className="flex flex-col gap-sm text-body-sm">
+                <p className="font-exam text-body-md">{genResult.writingPrompt}</p>
+                {genResult.writingChecklist && (
+                  <ul className="list-disc pl-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {genResult.writingChecklist.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                )}
+                {genResult.collocations && (
+                  <p className="font-mono text-mono-sm text-primary">
+                    Collocations: {genResult.collocations.join(' • ')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {genResult.speakingSet && (
+              <div className="flex flex-col gap-sm text-body-sm">
+                <p className="font-semibold text-primary">Part 1 ({genResult.speakingSet.part1Topic}):</p>
+                <ul className="list-disc pl-lg">
+                  {genResult.speakingSet.part1Questions.map((q, i) => (
+                    <li key={i}>{q}</li>
+                  ))}
+                </ul>
+                <p className="font-semibold text-primary mt-xs">Part 2 Cue Card: {genResult.speakingSet.part2CueCard}</p>
+                <ul className="list-disc pl-lg">
+                  {genResult.speakingSet.part2Bullets.map((b, i) => (
+                    <li key={i}>{b}</li>
+                  ))}
+                </ul>
+                <p className="font-semibold text-primary mt-xs">Part 3 Discussion:</p>
+                <ul className="list-disc pl-lg">
+                  {genResult.speakingSet.part3Questions.map((q, i) => (
+                    <li key={i}>{q}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* History if available */}
       {mockHistory.length > 0 && (

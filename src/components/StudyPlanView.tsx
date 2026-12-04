@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { generateStudyRoadmap } from '../data/examContent';
+import { OFFICIAL_IELTS_RESOURCES } from '../data/officialResources';
 import { AppState, SectionKey } from '../types/ielts';
 import { MaterialIcon } from './MaterialIcon';
 
@@ -179,6 +180,40 @@ export const StudyPlanView: React.FC<StudyPlanViewProps> = ({
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* Official Pre-Exam Reliable Sources */}
+      <section className="bg-light-surface dark:bg-dark-surface border border-primary/30 rounded-lg p-lg flex flex-col gap-md">
+        <div className="flex items-start gap-md">
+          <div className="w-10 h-10 rounded-md bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+            <MaterialIcon name="verified" className="text-[22px]" />
+          </div>
+          <div className="flex flex-col gap-xs">
+            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Предэкзаменационный стандарт (последние 14 дней перед тестом)
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              В финальные две недели перед экзаменом решайте исключительно официальные материалы прошлых лет и тренажёры IDP / British Council, чтобы калибровать точность без искажений.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+          {OFFICIAL_IELTS_RESOURCES.map((res) => (
+            <a
+              key={res.id}
+              href={res.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-sm rounded-md bg-light-background dark:bg-dark-background border border-light-outline dark:border-dark-outline hover:border-primary flex items-center justify-between gap-sm text-body-sm"
+            >
+              <div className="flex flex-col">
+                <span className="font-mono text-mono-sm text-primary font-semibold">{res.provider}</span>
+                <span className="font-medium text-light-on-surface dark:text-dark-on-surface">{res.title}</span>
+              </div>
+              <MaterialIcon name="open_in_new" className="text-[16px] text-light-on-surface-variant shrink-0" />
+            </a>
+          ))}
         </div>
       </section>
     </>

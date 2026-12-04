@@ -211,6 +211,16 @@ export function generateStudyRoadmap(duration: StudyDuration, weakestSection: Se
     'Cambridge IELTS 14 • Test 1',
   ];
 
+  const finalPreExamPool = [
+    'Cambridge IELTS 19 • Test 1 (Official)',
+    'Cambridge IELTS 19 • Test 3 (Official)',
+    'Cambridge IELTS 18 • Test 2 (Official)',
+    'British Council • IELTS Ready Official Mock',
+    'IDP IELTS • Official Familiarisation & Past Sample',
+    'Cambridge IELTS 17 • Test 4 (Official)',
+    'IELTS.org • Official Sample Test Questions',
+  ];
+
   for (let w = 1; w <= totalWeeks; w++) {
     const startDay = (w - 1) * 7 + 1;
     const endDay = Math.min(w * 7, duration);
@@ -219,7 +229,10 @@ export function generateStudyRoadmap(duration: StudyDuration, weakestSection: Se
 
     for (let d = startDay; d <= endDay; d++) {
       const sec = sectionsCycle[(d - 1) % sectionsCycle.length];
-      const book = cambridgePool[(d + w) % cambridgePool.length];
+      const isFinalStretch = w >= totalWeeks - 1;
+      const book = isFinalStretch
+        ? finalPreExamPool[(d + w) % finalPreExamPool.length]
+        : cambridgePool[(d + w) % cambridgePool.length];
       const titlesBySection: Record<SectionKey, string> = {
         listening: 'Listening: Дистракторы и числа в Part 1–4',
         reading: 'Reading: True/False/Not Given и поиск аргументов',
