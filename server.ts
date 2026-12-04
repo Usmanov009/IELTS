@@ -164,7 +164,8 @@ ${formatted}
 - fluency (Fluency and Coherence)
 - lexical (Lexical Resource)
 - grammar (Grammatical Range and Accuracy)
-- pronunciationNote (Оценка темпа, связности и произношения/структуры по тексту)
+- pronunciationScore (Pronunciation / Delivery, оценка темпа, связности и произношения/структуры по тексту)
+- overallBand: среднее арифметическое 4 критериев, округлённое до ближайшего 0.5
 
 Дай краткий итоговый вердикт на русском языке, 2–3 сильные стороны, 2–3 рекомендации и до 3 примеров улучшения речи (оригинал -> уровень Band 7.5+ -> пояснение на русском).
 `.trim();
@@ -218,7 +219,22 @@ ${formatted}
       },
     });
 
-    const parsed = JSON.parse((response.text ?? '{}').trim());
+    const parsed = JSON.parse((response.text ?? '{}').trim()) as {
+      overallBand?: number;
+      fluency?: number;
+      lexical?: number;
+      grammar?: number;
+      pronunciationScore?: number;
+    };
+    if (
+      typeof parsed.fluency === 'number' &&
+      typeof parsed.lexical === 'number' &&
+      typeof parsed.grammar === 'number' &&
+      typeof parsed.pronunciationScore === 'number'
+    ) {
+      const avg = (parsed.fluency + parsed.lexical + parsed.grammar + parsed.pronunciationScore) / 4;
+      parsed.overallBand = Math.round(avg * 2) / 2;
+    }
     return res.json(parsed);
   } catch (error) {
     console.error('Speaking evaluation error:', error);

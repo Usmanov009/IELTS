@@ -13,7 +13,8 @@ export type ActiveView =
       context: 'diagnostic' | 'daily';
       taskId?: string;
       fullMockSequence?: boolean;
-    };
+    }
+  | { type: 'trf' };
 
 export interface WritingEvaluation {
   overallBand: number;

@@ -8,6 +8,7 @@ import { StudyPlanView } from './components/StudyPlanView';
 import { ListeningExam } from './components/exams/ListeningExam';
 import { ReadingExam } from './components/exams/ReadingExam';
 import { SpeakingExam } from './components/exams/SpeakingExam';
+import { TestReportForm } from './components/exams/TestReportForm';
 import { WritingExam } from './components/exams/WritingExam';
 import { DEFAULT_TODAY_TASKS, INITIAL_MISTAKES } from './data/examContent';
 import {
@@ -216,6 +217,17 @@ export default function App() {
     );
   }
 
+  if (view.type === 'trf') {
+    return (
+      <TestReportForm
+        state={state}
+        onBackToMocks={() => setView({ type: 'tab', tab: 'mocks' })}
+        onOpenPlan={() => setView({ type: 'tab', tab: 'plan' })}
+        onOpenMistakes={() => setView({ type: 'tab', tab: 'mistakes' })}
+      />
+    );
+  }
+
   if (view.type === 'exam') {
     const returnTab: NavTab = view.context === 'daily' ? 'home' : 'mocks';
     const exitExam = () => setView({ type: 'tab', tab: returnTab });
@@ -229,10 +241,10 @@ export default function App() {
         ? sequence[seqIdx + 1]
         : undefined;
     const nextLabels: Record<SectionKey, string> = {
-      listening: 'Далее: Listening (32 мин)',
-      reading: 'Далее: Reading (60 мин)',
-      writing: 'Далее: Writing (60 мин)',
-      speaking: 'Далее: Speaking (11–14 мин)',
+      listening: 'Continue to Listening (32 min)',
+      reading: 'Continue to Academic Reading (60 min)',
+      writing: 'Continue to Academic Writing (60 min)',
+      speaking: 'Continue to Speaking Interview (11–14 min)',
     };
     const proceedNext = nextSection
       ? () =>
@@ -242,11 +254,15 @@ export default function App() {
             context: 'diagnostic',
             fullMockSequence: true,
           })
+      : view.fullMockSequence && view.section === 'speaking'
+      ? () => setView({ type: 'trf' })
       : undefined;
 
     if (view.section === 'listening') {
       return (
         <ListeningExam
+          candidateName={state.profile.name}
+          fullMockMode={Boolean(view.fullMockSequence)}
           onExit={exitExam}
           onComplete={completeExam}
           onProceedNext={proceedNext}
@@ -257,6 +273,8 @@ export default function App() {
     if (view.section === 'reading') {
       return (
         <ReadingExam
+          candidateName={state.profile.name}
+          fullMockMode={Boolean(view.fullMockSequence)}
           onExit={exitExam}
           onComplete={completeExam}
           onProceedNext={proceedNext}
@@ -267,6 +285,8 @@ export default function App() {
     if (view.section === 'writing') {
       return (
         <WritingExam
+          candidateName={state.profile.name}
+          fullMockMode={Boolean(view.fullMockSequence)}
           targetBand={state.profile.targetBand}
           onExit={exitExam}
           onComplete={completeExam}
@@ -277,9 +297,13 @@ export default function App() {
     }
     return (
       <SpeakingExam
+        candidateName={state.profile.name}
+        fullMockMode={Boolean(view.fullMockSequence)}
         targetBand={state.profile.targetBand}
         onExit={exitExam}
         onComplete={completeExam}
+        onProceedNext={proceedNext}
+        nextSectionLabel={view.fullMockSequence ? 'View Official Test Report Form' : undefined}
       />
     );
   }
@@ -337,6 +361,7 @@ export default function App() {
           }
           onOpenPlan={() => setView({ type: 'tab', tab: 'plan' })}
           onOpenHome={() => setView({ type: 'tab', tab: 'home' })}
+          onOpenTrf={() => setView({ type: 'trf' })}
         />
       )}
 

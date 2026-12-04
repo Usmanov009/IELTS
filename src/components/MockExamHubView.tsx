@@ -8,6 +8,7 @@ interface MockExamHubViewProps {
   onStartFullMock: () => void;
   onOpenPlan: () => void;
   onOpenHome: () => void;
+  onOpenTrf?: () => void;
 }
 
 const SECTIONS: Array<{
@@ -57,6 +58,7 @@ export const MockExamHubView: React.FC<MockExamHubViewProps> = ({
   onStartFullMock,
   onOpenPlan,
   onOpenHome,
+  onOpenTrf,
 }) => {
   const { diagnostic, profile, planUnlocked, mockHistory } = state;
   const completedKeys = SECTIONS.filter((s) => diagnostic[s.key].status === 'completed');
@@ -231,7 +233,17 @@ export const MockExamHubView: React.FC<MockExamHubViewProps> = ({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-sm shrink-0">
+          <div className="flex items-center gap-sm shrink-0 flex-wrap">
+            {completedCount === 4 && onOpenTrf && (
+              <button
+                type="button"
+                onClick={onOpenTrf}
+                className="inline-flex items-center gap-xs px-md py-sm min-h-[44px] rounded-md border border-primary text-primary font-label text-label-lg hover:bg-primary-container/30"
+              >
+                <MaterialIcon name="description" className="text-[18px]" />
+                <span>Сертификат TRF</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenHome}

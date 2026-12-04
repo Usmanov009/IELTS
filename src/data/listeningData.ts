@@ -27,6 +27,10 @@ export interface ListeningSegment {
   questionRange: string;
   speakerInfo: string;
   prepSeconds: number;
+  subBreakAfterLine?: number;
+  subBreakText?: string;
+  subBreakSeconds?: number;
+  postCheckSeconds?: number;
   lines: ListeningDialogueLine[];
 }
 
@@ -36,12 +40,17 @@ export const LISTENING_SEGMENTS: ListeningSegment[] = [
     title: 'Part 1: Riverside Sports & Aquatic Centre Membership',
     questionRange: 'Questions 1–10',
     speakerInfo: 'Everyday Dialogue • Receptionist & Applicant',
-    prepSeconds: 15,
+    prepSeconds: 20,
+    subBreakAfterLine: 13,
+    subBreakText:
+      'Before you hear the rest of the conversation, you have some time to look at questions 7 to 10.',
+    subBreakSeconds: 15,
+    postCheckSeconds: 15,
     lines: [
       {
         speaker: 'Narrator',
         role: 'narrator',
-        text: 'Part 1. You will hear a telephone conversation between a sports centre receptionist and a man enquiring about membership. First, you have some time to look at questions 1 to 10.',
+        text: 'Part 1. You will hear a telephone conversation between a sports centre receptionist and a man enquiring about membership. First, you have some time to look at questions 1 to 6.',
       },
       {
         speaker: 'Receptionist',
@@ -96,17 +105,7 @@ export const LISTENING_SEGMENTS: ListeningSegment[] = [
       {
         speaker: 'Receptionist',
         role: 'female1',
-        text: 'Now, we have three adult membership tiers. Standard Peak is 58 pounds a month, Off-Peak is 39 pounds, and our All-Inclusive Pass—which includes the Olympic pool, sauna, and group classes—is normally 70 pounds, though residents in postcode RG4 pay 64 pounds per month.',
-      },
-      {
-        speaker: 'Liam',
-        role: 'male1',
-        text: 'Sixty-four pounds sounds reasonable. I mainly want access to the swimming pool before work and spinning classes on weekends.',
-      },
-      {
-        speaker: 'Receptionist',
-        role: 'female1',
-        text: 'Then the All-Inclusive Pass is definitely the right option. Do you have any medical condition or previous injury our fitness instructors should be aware of?',
+        text: 'Lovely. Our standard monthly fee is 70 pounds, though residents in postcode RG4 receive a discount and pay 64 pounds per month. Before we choose a package, do you have any medical condition or previous injury our fitness instructors should be aware of?',
       },
       {
         speaker: 'Liam',
@@ -116,7 +115,22 @@ export const LISTENING_SEGMENTS: ListeningSegment[] = [
       {
         speaker: 'Receptionist',
         role: 'female1',
-        text: 'Okay, I will note down the knee sprain for your induction. Speaking of inductions, we have slots on Tuesday at 9 a.m. or Thursday at 6:30 p.m.',
+        text: 'Okay, I will note down the knee sprain for your induction.',
+      },
+      {
+        speaker: 'Receptionist',
+        role: 'female1',
+        text: 'Now, let me explain our three adult membership tiers: Standard Peak at 58 pounds, Off-Peak at 39 pounds, and our All-Inclusive Pass, which includes the Olympic pool, sauna, and group classes.',
+      },
+      {
+        speaker: 'Liam',
+        role: 'male1',
+        text: 'Sixty-four pounds with the resident discount for the All-Inclusive Pass sounds great. I mainly want access to the swimming pool before work and spinning classes on weekends.',
+      },
+      {
+        speaker: 'Receptionist',
+        role: 'female1',
+        text: 'Then the All-Inclusive Pass is definitely the right option. For your induction, we have slots on Tuesday at 9 a.m. or Thursday at 6:30 p.m.',
       },
       {
         speaker: 'Liam',
@@ -140,12 +154,17 @@ export const LISTENING_SEGMENTS: ListeningSegment[] = [
     title: 'Part 2: Westfield Heritage Museum & Sculpture Park',
     questionRange: 'Questions 11–20',
     speakerInfo: 'Monologue • Museum Orientation Coordinator',
-    prepSeconds: 15,
+    prepSeconds: 20,
+    subBreakAfterLine: 5,
+    subBreakText:
+      'Before you hear the rest of the talk, you have some time to look at questions 16 to 20.',
+    subBreakSeconds: 20,
+    postCheckSeconds: 15,
     lines: [
       {
         speaker: 'Narrator',
         role: 'narrator',
-        text: 'Part 2. You will hear a museum coordinator giving a welcome talk to visitors at the Westfield Heritage Museum and Sculpture Park. First, look at questions 11 to 20.',
+        text: 'Part 2. You will hear a museum coordinator giving a welcome talk to visitors at the Westfield Heritage Museum and Sculpture Park. First, look at questions 11 to 15.',
       },
       {
         speaker: 'Coordinator',
@@ -199,12 +218,17 @@ export const LISTENING_SEGMENTS: ListeningSegment[] = [
     title: 'Part 3: Urban Microclimate & Green Roof Dissertation',
     questionRange: 'Questions 21–30',
     speakerInfo: 'Academic Discussion • Two Students (Maya & Liam) & Tutor (Dr Evans)',
-    prepSeconds: 15,
+    prepSeconds: 25,
+    subBreakAfterLine: 6,
+    subBreakText:
+      'Before you hear the rest of the discussion, you have some time to look at questions 26 to 30.',
+    subBreakSeconds: 20,
+    postCheckSeconds: 15,
     lines: [
       {
         speaker: 'Narrator',
         role: 'narrator',
-        text: 'Part 3. You will hear two geography students, Maya and Liam, discussing their urban microclimate research project with their tutor, Dr Evans. First, look at questions 21 to 30.',
+        text: 'Part 3. You will hear two geography students, Maya and Liam, discussing their urban microclimate research project with their tutor, Dr Evans. First, look at questions 21 to 25.',
       },
       {
         speaker: 'Dr Evans',
@@ -268,7 +292,8 @@ export const LISTENING_SEGMENTS: ListeningSegment[] = [
     title: 'Part 4: Polynesian Wayfinding & Early Oceanic Navigation',
     questionRange: 'Questions 31–40',
     speakerInfo: 'University Lecture • Maritime History',
-    prepSeconds: 15,
+    prepSeconds: 30,
+    postCheckSeconds: 15,
     lines: [
       {
         speaker: 'Narrator',
@@ -519,18 +544,12 @@ export const LISTENING_QUESTIONS: ListeningQuestion[] = [
     part: 2,
     partTitle: 'Part 2: Westfield Heritage Museum',
     groupTitle: 'Questions 16–20',
-    groupInstruction: 'Match each park feature (16–20) with its correct location or purpose (A–E).',
+    groupInstruction: 'Label the map below. Write the correct letter, A–H, next to questions 16–20.',
     type: 'matching',
     prompt: '16. Courtyard Shop',
-    options: [
-      'A. Just inside the main gate on the left',
-      'B. Tall brick building past the central sundial',
-      'C. Northeast corner beside the duck pond',
-      'D. Along the southern boundary wall',
-      'E. Tucked behind the conservatory',
-    ],
-    correctAnswer: 'A. Just inside the main gate on the left',
-    explanation: 'The speaker locates the Courtyard Shop just inside the main gate on the left.',
+    options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    correctAnswer: 'B',
+    explanation: 'The speaker locates the Courtyard Shop just inside the main gate on the left (Point B on the map).',
   },
   {
     id: 'l-17',
@@ -538,18 +557,12 @@ export const LISTENING_QUESTIONS: ListeningQuestion[] = [
     part: 2,
     partTitle: 'Part 2: Westfield Heritage Museum',
     groupTitle: 'Questions 16–20',
-    groupInstruction: 'Match each park feature (16–20) with its correct location or purpose (A–E).',
+    groupInstruction: 'Label the map below. Write the correct letter, A–H, next to questions 16–20.',
     type: 'matching',
     prompt: '17. Old Watermill (sound-art installation)',
-    options: [
-      'A. Just inside the main gate on the left',
-      'B. Tall brick building past the central sundial',
-      'C. Northeast corner beside the duck pond',
-      'D. Along the southern boundary wall',
-      'E. Tucked behind the conservatory',
-    ],
-    correctAnswer: 'B. Tall brick building past the central sundial',
-    explanation: 'Walking straight past the central sundial, the tall brick building ahead is the Old Watermill.',
+    options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    correctAnswer: 'F',
+    explanation: 'Walking straight past the central sundial, the tall brick building ahead is the Old Watermill (Point F on the map).',
   },
   {
     id: 'l-18',
@@ -557,18 +570,12 @@ export const LISTENING_QUESTIONS: ListeningQuestion[] = [
     part: 2,
     partTitle: 'Part 2: Westfield Heritage Museum',
     groupTitle: 'Questions 16–20',
-    groupInstruction: 'Match each park feature (16–20) with its correct location or purpose (A–E).',
+    groupInstruction: 'Label the map below. Write the correct letter, A–H, next to questions 16–20.',
     type: 'matching',
     prompt: '18. Orchard Shelter (school picnic pavilion)',
-    options: [
-      'A. Just inside the main gate on the left',
-      'B. Tall brick building past the central sundial',
-      'C. Northeast corner beside the duck pond',
-      'D. Along the southern boundary wall',
-      'E. Tucked behind the conservatory',
-    ],
-    correctAnswer: 'C. Northeast corner beside the duck pond',
-    explanation: 'In the far northeast corner beside the duck pond sits the Orchard Shelter.',
+    options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    correctAnswer: 'A',
+    explanation: 'In the far northeast corner beside the duck pond sits the Orchard Shelter (Point A on the map).',
   },
   {
     id: 'l-19',
@@ -576,18 +583,12 @@ export const LISTENING_QUESTIONS: ListeningQuestion[] = [
     part: 2,
     partTitle: 'Part 2: Westfield Heritage Museum',
     groupTitle: 'Questions 16–20',
-    groupInstruction: 'Match each park feature (16–20) with its correct location or purpose (A–E).',
+    groupInstruction: 'Label the map below. Write the correct letter, A–H, next to questions 16–20.',
     type: 'matching',
     prompt: '19. Viewing Terrace (outdoor steel sculptures)',
-    options: [
-      'A. Just inside the main gate on the left',
-      'B. Tall brick building past the central sundial',
-      'C. Northeast corner beside the duck pond',
-      'D. Along the southern boundary wall',
-      'E. Tucked behind the conservatory',
-    ],
-    correctAnswer: 'D. Along the southern boundary wall',
-    explanation: 'Along the southern boundary wall is the Viewing Terrace overlooking the river valley.',
+    options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    correctAnswer: 'H',
+    explanation: 'Along the southern boundary wall is the Viewing Terrace overlooking the river valley (Point H on the map).',
   },
   {
     id: 'l-20',
@@ -595,18 +596,12 @@ export const LISTENING_QUESTIONS: ListeningQuestion[] = [
     part: 2,
     partTitle: 'Part 2: Westfield Heritage Museum',
     groupTitle: 'Questions 16–20',
-    groupInstruction: 'Match each park feature (16–20) with its correct location or purpose (A–E).',
+    groupInstruction: 'Label the map below. Write the correct letter, A–H, next to questions 16–20.',
     type: 'matching',
     prompt: '20. Workshop Studio (afternoon clay-modelling)',
-    options: [
-      'A. Just inside the main gate on the left',
-      'B. Tall brick building past the central sundial',
-      'C. Northeast corner beside the duck pond',
-      'D. Along the southern boundary wall',
-      'E. Tucked behind the conservatory',
-    ],
-    correctAnswer: 'E. Tucked behind the conservatory',
-    explanation: 'The Workshop Studio is tucked behind the conservatory for afternoon clay-modelling sessions.',
+    options: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    correctAnswer: 'D',
+    explanation: 'The Workshop Studio is tucked behind the conservatory for afternoon clay-modelling sessions (Point D on the map).',
   },
 
   // PART 3 (Q21-Q30)
